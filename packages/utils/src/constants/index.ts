@@ -1,5 +1,9 @@
 // API Constants
-export const API_BASE_URL = process.env.VITE_API_URL || process.env.NEXT_PUBLIC_API_URL || '';
+// Support both Vite (import.meta.env) and Next.js (process.env)
+export const API_BASE_URL =
+    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) ||
+    (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_API_URL) ||
+    'http://127.0.0.1:3001/api/v1';
 
 export const API_ENDPOINTS = {
     // Auth
@@ -7,6 +11,11 @@ export const API_ENDPOINTS = {
     AUTH_REGISTER: '/auth/register',
     AUTH_LOGOUT: '/auth/logout',
     AUTH_REFRESH: '/auth/refresh',
+
+    // Admin Auth
+    ADMIN_AUTH_LOGIN: '/admin/auth/login',
+    ADMIN_AUTH_LOGOUT: '/admin/auth/logout',
+    ADMIN_AUTH_REFRESH: '/admin/auth/refresh',
 
     // Products
     PRODUCTS: '/products',

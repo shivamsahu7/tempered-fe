@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Logo } from '@repo/ui';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL, API_ENDPOINTS } from '@repo/utils';
 
 export const Login = () => {
     const navigate = useNavigate();
@@ -8,100 +8,124 @@ export const Login = () => {
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    const [error, setError] = useState('');
 
-    const handleSubmit = (e: React.FormEvent) => {
+    // Redirect if already logged in
+    useEffect(() => {
+        const token = localStorage.getItem('adminToken');
+        if (token) {
+            navigate('/dashboard', { replace: true });
+        }
+    }, [navigate]);
+
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
-        // Simulate login
-        setTimeout(() => {
-            setLoading(false);
+        setError('');
+
+        try {
+            const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.ADMIN_AUTH_LOGIN}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: '*/*',
+                },
+                body: JSON.stringify({ email, password }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Invalid email or password');
+            }
+
+            // Extract token from authorization header
+            const authHeader = response.headers.get('authorization');
+            if (authHeader) {
+                // Token comes as "Bearer {token}", so we need to strip the "Bearer " prefix
+                const token = authHeader.startsWith('Bearer ')
+                    ? authHeader.substring(7)
+                    : authHeader;
+                localStorage.setItem('adminToken', token);
+            } else {
+                throw new Error('No authorization token received');
+            }
+
             navigate('/dashboard');
-        }, 1000);
+        } catch (err: unknown) {
+            const message =
+                err instanceof Error ? err.message : 'Something went wrong. Please try again.';
+            setError(message);
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
-        <div className="min-h-screen w-full flex">
-            {/* Left Side - Branding */}
-            <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-blue-600 to-indigo-600 p-12 flex-col justify-center items-center text-white relative overflow-hidden">
-                {/* Animated background elements */}
-                <div className="absolute inset-0">
-                    <div className="absolute top-20 left-20 w-72 h-72 bg-white/10 rounded-full mix-blend-overlay filter blur-xl animate-blob"></div>
-                    <div className="absolute top-40 right-20 w-72 h-72 bg-white/10 rounded-full mix-blend-overlay filter blur-xl animate-blob animation-delay-2000"></div>
-                    <div className="absolute bottom-20 left-1/2 w-72 h-72 bg-white/10 rounded-full mix-blend-overlay filter blur-xl animate-blob animation-delay-4000"></div>
-                </div>
-
-                {/* Grid pattern */}
-                <div className="absolute inset-0 bg-grid-white/[0.05] bg-[size:30px_30px]"></div>
-
-                <div className="relative z-10 text-center max-w-md">
-                    <div className="mb-8">
-                        <svg className="w-20 h-20 mx-auto text-white/90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                        </svg>
-                    </div>
-                    <h2 className="text-4xl font-bold mb-4">
-                        Welcome to Tempered
-                    </h2>
-                    <p className="text-xl text-white/90 mb-8">
-                        Manage your e-commerce platform with powerful admin tools
-                    </p>
-                    <div className="space-y-3 text-left">
-                        <div className="flex items-center space-x-3">
-                            <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                            </svg>
-                            <span>Real-time Analytics Dashboard</span>
-                        </div>
-                        <div className="flex items-center space-x-3">
-                            <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                            </svg>
-                            <span>Advanced Inventory Management</span>
-                        </div>
-                        <div className="flex items-center space-x-3">
-                            <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                            </svg>
-                            <span>Secure Order Processing</span>
-                        </div>
-                    </div>
-                </div>
+        <div className="login-page">
+            {/* Animated background orbs */}
+            <div className="login-bg-orbs" aria-hidden="true">
+                <div className="login-orb login-orb-1" />
+                <div className="login-orb login-orb-2" />
+                <div className="login-orb login-orb-3" />
+                <div className="login-orb login-orb-4" />
             </div>
 
-            {/* Right Side - Login Form */}
-            <div className="w-full lg:w-1/2 bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 p-8 flex items-center justify-center relative overflow-hidden">
-                {/* Animated background blobs for right side */}
-                <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                    <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
-                    <div className="absolute top-1/3 right-1/4 w-96 h-96 bg-blue-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
-                    <div className="absolute bottom-1/4 left-1/2 w-96 h-96 bg-indigo-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
+            {/* Login Card */}
+            <div className="login-card">
+                {/* Logo / Brand Icon */}
+                <div className="login-logo">
+                    <div className="login-logo-icon">
+                        <svg
+                            width="28"
+                            height="28"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
+                    </div>
+                    <span className="login-brand-name">Tempered</span>
                 </div>
 
-                <div className="relative z-10 w-full max-w-md">
-                    {/* Logo */}
-                    <div className="flex justify-center mb-8">
-                        <Logo name="Tempered" size="lg" />
-                    </div>
+                {/* Header */}
+                <div className="login-header">
+                    <h1 className="login-title">Welcome back</h1>
+                    <p className="login-subtitle">Sign in to the admin dashboard</p>
+                </div>
 
-                    {/* Header */}
-                    <div className="text-center mb-8">
-                        <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                            Admin Login
-                        </h1>
-                        <p className="text-gray-600">
-                            Enter your credentials to continue
-                        </p>
+                {/* Form */}
+                {error && (
+                    <div className="login-error" role="alert">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="15" y1="9" x2="9" y2="15" />
+                            <line x1="9" y1="9" x2="15" y2="15" />
+                        </svg>
+                        <span>{error}</span>
                     </div>
+                )}
 
-                    {/* Login Form */}
-                    <form onSubmit={handleSubmit} className="space-y-6">
-                        {/* Email Field */}
-                        <div>
-                            <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-2">
-                                Email
-                            </label>
+                {/* Form */}
+                <form onSubmit={handleSubmit} className="login-form">
+                    {/* Email */}
+                    <div className="login-field">
+                        <label htmlFor="login-email" className="login-label">
+                            Email
+                        </label>
+                        <div className="login-input-wrapper">
+                            <span className="login-input-icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                                </svg>
+                            </span>
                             <input
-                                id="email"
+                                id="login-email"
                                 name="email"
                                 type="email"
                                 autoComplete="email"
@@ -109,103 +133,419 @@ export const Login = () => {
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 placeholder="admin@tempered.com"
-                                className="block w-full px-4 py-3.5 bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                                className="login-input"
                             />
                         </div>
+                    </div>
 
-                        {/* Password Field */}
-                        <div>
-                            <label htmlFor="password" className="block text-sm font-semibold text-gray-700 mb-2">
-                                Password
-                            </label>
-                            <div className="relative">
-                                <input
-                                    id="password"
-                                    name="password"
-                                    type={showPassword ? "text" : "password"}
-                                    autoComplete="current-password"
-                                    required
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    placeholder="••••••••"
-                                    className="block w-full px-4 py-3.5 pr-12 bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
-                                >
-                                    {showPassword ? (
-                                        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                                        </svg>
-                                    ) : (
-                                        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                        </svg>
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Remember Me & Forgot Password */}
-                        <div className="flex items-center justify-between">
-                            <label className="flex items-center cursor-pointer group">
-                                <input
-                                    type="checkbox"
-                                    className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                                />
-                                <span className="ml-2 text-sm text-gray-600 group-hover:text-gray-900">
-                                    Remember me
-                                </span>
-                            </label>
-                            <a href="#" className="text-sm font-medium text-blue-600 hover:text-blue-700">
-                                Forgot password?
-                            </a>
-                        </div>
-
-                        {/* Submit Button */}
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold py-3.5 px-4 rounded-xl hover:from-blue-700 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-lg hover:shadow-xl"
-                        >
-                            {loading ? (
-                                <div className="flex items-center justify-center">
-                                    <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    {/* Password */}
+                    <div className="login-field">
+                        <label htmlFor="login-password" className="login-label">
+                            Password
+                        </label>
+                        <div className="login-input-wrapper">
+                            <span className="login-input-icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                </svg>
+                            </span>
+                            <input
+                                id="login-password"
+                                name="password"
+                                type={showPassword ? 'text' : 'password'}
+                                autoComplete="current-password"
+                                required
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                placeholder="••••••••"
+                                className="login-input login-input--password"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="login-toggle-password"
+                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                            >
+                                {showPassword ? (
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                                        <line x1="1" y1="1" x2="23" y2="23" />
                                     </svg>
-                                    Signing in...
-                                </div>
-                            ) : (
-                                'Sign In'
-                            )}
-                        </button>
-                    </form>
-                </div>
+                                ) : (
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                        <circle cx="12" cy="12" r="3" />
+                                    </svg>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Remember + Forgot */}
+                    <div className="login-extras">
+                        <label className="login-remember">
+                            <input type="checkbox" className="login-checkbox" />
+                            <span>Remember me</span>
+                        </label>
+                        <a href="#" className="login-forgot">
+                            Forgot password?
+                        </a>
+                    </div>
+
+                    {/* Submit */}
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        className="login-submit"
+                    >
+                        {loading ? (
+                            <span className="login-spinner-wrap">
+                                <svg className="login-spinner" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                                    <circle className="login-spinner-track" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                    <path className="login-spinner-head" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                                </svg>
+                                Signing in…
+                            </span>
+                        ) : (
+                            'Sign In'
+                        )}
+                    </button>
+                </form>
             </div>
 
+            {/* ─── Scoped styles ─── */}
             <style>{`
-                @keyframes blob {
-                    0% { transform: translate(0px, 0px) scale(1); }
-                    33% { transform: translate(30px, -50px) scale(1.1); }
-                    66% { transform: translate(-20px, 20px) scale(0.9); }
-                    100% { transform: translate(0px, 0px) scale(1); }
+                /* ============================================
+                   Full-screen login page
+                   ============================================ */
+                .login-page {
+                    position: fixed;
+                    inset: 0;
+                    width: 100vw;
+                    height: 100vh;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+                    overflow: hidden;
+                    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
                 }
-                .animate-blob {
-                    animation: blob 7s infinite;
+
+                /* ─── Animated background orbs ─── */
+                .login-bg-orbs {
+                    position: absolute;
+                    inset: 0;
+                    pointer-events: none;
+                    z-index: 0;
                 }
-                .animation-delay-2000 {
-                    animation-delay: 2s;
+                .login-orb {
+                    position: absolute;
+                    border-radius: 50%;
+                    filter: blur(80px);
+                    opacity: 0.45;
+                    will-change: transform;
                 }
-                .animation-delay-4000 {
-                    animation-delay: 4s;
+                .login-orb-1 {
+                    width: 420px; height: 420px;
+                    background: #6366f1;
+                    top: -10%; left: -8%;
+                    animation: loginFloat 8s ease-in-out infinite;
                 }
-                .bg-grid-white {
-                    background-image: linear-gradient(to right, rgba(255, 255, 255, 0.1) 1px, transparent 1px),
-                                      linear-gradient(to bottom, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+                .login-orb-2 {
+                    width: 350px; height: 350px;
+                    background: #a78bfa;
+                    top: 60%; right: -6%;
+                    animation: loginFloat 10s ease-in-out infinite reverse;
+                }
+                .login-orb-3 {
+                    width: 300px; height: 300px;
+                    background: #818cf8;
+                    bottom: -12%; left: 40%;
+                    animation: loginFloat 12s ease-in-out infinite 2s;
+                }
+                .login-orb-4 {
+                    width: 200px; height: 200px;
+                    background: #c084fc;
+                    top: 30%; left: 60%;
+                    animation: loginFloat 9s ease-in-out infinite 1s;
+                }
+                @keyframes loginFloat {
+                    0%, 100% { transform: translate(0, 0) scale(1); }
+                    33%      { transform: translate(40px, -50px) scale(1.08); }
+                    66%      { transform: translate(-30px, 30px) scale(0.94); }
+                }
+
+                /* ─── Glass card ─── */
+                .login-card {
+                    position: relative;
+                    z-index: 1;
+                    width: 100%;
+                    max-width: 440px;
+                    margin: 0 20px;
+                    padding: 48px 40px 40px;
+                    background: rgba(255, 255, 255, 0.07);
+                    border: 1px solid rgba(255, 255, 255, 0.12);
+                    backdrop-filter: blur(24px);
+                    -webkit-backdrop-filter: blur(24px);
+                    border-radius: 24px;
+                    box-shadow:
+                        0 8px 32px rgba(0, 0, 0, 0.35),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+                    animation: loginCardIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+                }
+                @keyframes loginCardIn {
+                    from { opacity: 0; transform: translateY(32px) scale(0.96); }
+                    to   { opacity: 1; transform: translateY(0) scale(1); }
+                }
+
+                /* ─── Logo ─── */
+                .login-logo {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 12px;
+                    margin-bottom: 32px;
+                }
+                .login-logo-icon {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 48px;
+                    height: 48px;
+                    border-radius: 14px;
+                    background: linear-gradient(135deg, #6366f1, #a78bfa);
+                    color: #fff;
+                    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.45);
+                }
+                .login-brand-name {
+                    font-size: 1.5rem;
+                    font-weight: 700;
+                    letter-spacing: -0.02em;
+                    background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+                    -webkit-background-clip: text;
+                    -webkit-text-fill-color: transparent;
+                    background-clip: text;
+                }
+
+                /* ─── Header ─── */
+                .login-header {
+                    text-align: center;
+                    margin-bottom: 32px;
+                }
+                .login-title {
+                    font-size: 1.65rem;
+                    font-weight: 700;
+                    color: #f1f5f9;
+                    margin: 0 0 6px;
+                    line-height: 1.2;
+                }
+                .login-subtitle {
+                    font-size: 0.95rem;
+                    color: rgba(203, 213, 225, 0.7);
+                    margin: 0;
+                }
+
+                /* ─── Form ─── */
+                .login-form {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 22px;
+                }
+
+                /* ─── Field ─── */
+                .login-field {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 7px;
+                }
+                .login-label {
+                    font-size: 0.82rem;
+                    font-weight: 600;
+                    color: #cbd5e1;
+                    letter-spacing: 0.03em;
+                    text-transform: uppercase;
+                }
+
+                /* ─── Input wrapper ─── */
+                .login-input-wrapper {
+                    position: relative;
+                    display: flex;
+                    align-items: center;
+                }
+                .login-input-icon {
+                    position: absolute;
+                    left: 14px;
+                    display: flex;
+                    color: rgba(148, 163, 184, 0.6);
+                    pointer-events: none;
+                    transition: color 0.2s;
+                }
+                .login-input-wrapper:focus-within .login-input-icon {
+                    color: #818cf8;
+                }
+                .login-input {
+                    width: 100%;
+                    padding: 14px 14px 14px 44px;
+                    font-size: 0.95rem;
+                    color: #f1f5f9;
+                    background: rgba(255, 255, 255, 0.06);
+                    border: 1px solid rgba(255, 255, 255, 0.1);
+                    border-radius: 14px;
+                    outline: none;
+                    transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+                    font-family: inherit;
+                    box-sizing: border-box;
+                }
+                .login-input::placeholder {
+                    color: rgba(148, 163, 184, 0.45);
+                }
+                .login-input:focus {
+                    border-color: #818cf8;
+                    box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.18);
+                    background: rgba(255, 255, 255, 0.08);
+                }
+                .login-input--password {
+                    padding-right: 48px;
+                }
+
+                /* ─── Password toggle ─── */
+                .login-toggle-password {
+                    position: absolute;
+                    right: 12px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 32px;
+                    height: 32px;
+                    background: none;
+                    border: none;
+                    border-radius: 8px;
+                    color: rgba(148, 163, 184, 0.6);
+                    cursor: pointer;
+                    padding: 0;
+                    transition: color 0.2s, background 0.2s;
+                }
+                .login-toggle-password:hover {
+                    color: #a5b4fc;
+                    background: rgba(255, 255, 255, 0.06);
+                }
+
+                /* ─── Extras row ─── */
+                .login-extras {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                }
+                .login-remember {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    font-size: 0.85rem;
+                    color: #94a3b8;
+                    cursor: pointer;
+                    transition: color 0.2s;
+                }
+                .login-remember:hover {
+                    color: #cbd5e1;
+                }
+                .login-checkbox {
+                    width: 16px;
+                    height: 16px;
+                    accent-color: #6366f1;
+                    cursor: pointer;
+                    border-radius: 4px;
+                }
+                .login-forgot {
+                    font-size: 0.85rem;
+                    font-weight: 500;
+                    color: #818cf8;
+                    text-decoration: none;
+                    transition: color 0.2s;
+                }
+                .login-forgot:hover {
+                    color: #a5b4fc;
+                }
+
+                /* ─── Submit button ─── */
+                .login-submit {
+                    width: 100%;
+                    padding: 15px;
+                    font-size: 0.95rem;
+                    font-weight: 600;
+                    font-family: inherit;
+                    color: #fff;
+                    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+                    border: none;
+                    border-radius: 14px;
+                    cursor: pointer;
+                    transition: transform 0.15s, box-shadow 0.25s, opacity 0.2s;
+                    box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
+                    letter-spacing: 0.01em;
+                }
+                .login-submit:hover:not(:disabled) {
+                    transform: translateY(-1px);
+                    box-shadow: 0 6px 28px rgba(99, 102, 241, 0.55);
+                }
+                .login-submit:active:not(:disabled) {
+                    transform: translateY(0);
+                }
+                .login-submit:disabled {
+                    opacity: 0.65;
+                    cursor: not-allowed;
+                }
+
+                /* ─── Error message ─── */
+                .login-error {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 12px 16px;
+                    background: rgba(239, 68, 68, 0.12);
+                    border: 1px solid rgba(239, 68, 68, 0.25);
+                    border-radius: 12px;
+                    color: #fca5a5;
+                    font-size: 0.88rem;
+                    font-weight: 500;
+                    animation: loginShake 0.4s ease-in-out;
+                }
+                @keyframes loginShake {
+                    0%, 100% { transform: translateX(0); }
+                    20%      { transform: translateX(-6px); }
+                    40%      { transform: translateX(6px); }
+                    60%      { transform: translateX(-4px); }
+                    80%      { transform: translateX(4px); }
+                }
+
+                /* ─── Spinner ─── */
+                .login-spinner-wrap {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 10px;
+                }
+                .login-spinner {
+                    animation: loginSpin 0.7s linear infinite;
+                }
+                .login-spinner-track {
+                    opacity: 0.25;
+                }
+                .login-spinner-head {
+                    opacity: 0.85;
+                }
+                @keyframes loginSpin {
+                    to { transform: rotate(360deg); }
+                }
+
+                /* ─── Responsive ─── */
+                @media (max-width: 480px) {
+                    .login-card {
+                        padding: 36px 24px 32px;
+                        border-radius: 20px;
+                    }
+                    .login-title {
+                        font-size: 1.4rem;
+                    }
                 }
             `}</style>
         </div>
